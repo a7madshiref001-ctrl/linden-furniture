@@ -217,7 +217,7 @@ const pages = {
     const best = D.P.filter(p => p.home), so = byId('sofa');
     return `<section class="hero">
       <picture><source media="(max-width:760px)" srcset="assets/img/hero-m.webp" width="1000" height="1241"><img src="assets/img/hero.webp" width="2000" height="1116" alt="كنبة بيج وفوتيه خردلي وترابيزة خشب مدوّرة في أوضة معيشة" fetchpriority="high"></picture>
-      <div class="hero-t"><h1>أثاث لبيتك</h1><p>كل قطعة بسعرها ومقاسها.</p>
+      <div class="hero-t"><h1 lang="en" dir="ltr">Feel at home</h1><p>أثاث لبيتك</p>
       <div class="row"><a class="btn" href="#/shop">شوف الأثاث</a></div></div></section>
     <ul class="promise"><li>توصيل وتركيب</li><li>ضمان 3 سنين</li><li>تقسيط ${D.MONTHS} شهر</li><li>عينات قماش ببلاش</li></ul>
     <section class="wrap">${title('Rooms', offerEnds)}${roomTiles()}</section>
