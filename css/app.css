@@ -1,5 +1,6 @@
 @font-face{font-family:Estedad;src:url(../assets/fonts/Estedad-var.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:Cabinet;src:url(../assets/fonts/cabinet.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Zodiak;src:url(../assets/fonts/zodiak.woff2) format("woff2");font-weight:400;font-display:swap}
 :root{--ink:#1c1f1a;--soft:#5d6259;--line:#dfe0da;--tile:#eeedea;--green:#1f3b2d;--sale:#b23a22;--bad:#a3271c;--pad:clamp(16px,4vw,56px);--gap:clamp(52px,6vw,88px);--r:8px;--ez:cubic-bezier(.2,.7,.2,1)}
 *{box-sizing:border-box;margin:0}
 html,body{overflow-x:clip}
@@ -54,7 +55,7 @@ main{padding-bottom:var(--gap);min-height:60vh}
 .hero{position:relative;background:#ded8cc}
 .hero picture img{width:100%;height:auto;aspect-ratio:2000/1116;object-fit:cover}
 .hero-t{position:absolute;top:4vw;right:max(var(--pad),calc((100vw - 1440px)/2 + var(--pad)));width:32%}
-.hero h1{font-family:Cabinet,Estedad,sans-serif;font-size:clamp(38px,4.6vw,84px);line-height:1.05;letter-spacing:-.02em;text-align:right}
+.hero h1{font-family:Zodiak,Georgia,serif;font-weight:400;font-size:clamp(38px,4.6vw,84px);line-height:1.05;letter-spacing:-.02em;text-align:right}
 .hero p{font-size:clamp(18px,1.6vw,28px);margin:.8vw 0 1.2vw;max-width:32ch;font-weight:500}
 .promise{display:grid;grid-template-columns:repeat(4,1fr);padding:0 var(--pad);border-bottom:1px solid var(--line);max-width:1440px;margin:0 auto}
 .promise li{padding:18px 8px;text-align:center;font-weight:500;font-size:15px}
