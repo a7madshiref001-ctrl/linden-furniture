@@ -9,13 +9,13 @@ const byId = id => D.P.find(p => p.id === id), setOf = id => D.SETS.find(s => s.
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const store = {
   mem: {}, /* لو المتصفح قافل التخزين */
-  get(k, d) { try { return JSON.parse(localStorage.getItem('matrah.' + k)) ?? this.mem[k] ?? d; } catch { return this.mem[k] ?? d; } },
-  set(k, v) { this.mem[k] = v; try { localStorage.setItem('matrah.' + k, JSON.stringify(v)); } catch { /* private mode */ } }
+  get(k, d) { try { return JSON.parse(localStorage.getItem('linden.' + k)) ?? this.mem[k] ?? d; } catch { return this.mem[k] ?? d; } },
+  set(k, v) { this.mem[k] = v; try { localStorage.setItem('linden.' + k, JSON.stringify(v)); } catch { /* private mode */ } }
 };
 
 /* ?to=اسم المعرض : يعرض الموقع باسم المعرض اللي بنكلمه */
 const to = new URLSearchParams(location.search).get('to');
-const BRAND = (to || '').replace(/\s+/g, ' ').trim().slice(0, 26) || 'مطرح';
+const BRAND = (to || '').replace(/\s+/g, ' ').trim().slice(0, 26) || 'Linden Furniture';
 
 /* ---------- dates ---------- */
 const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return d; };
@@ -37,8 +37,8 @@ const priceOf = (p, s) => p.price + (p.sizes ? sizeOf(p, s)[3] : 0);
 const setFull = s => s.items.reduce((t, [id, q]) => t + byId(id).price * q, 0);
 const shipFor = (goods, z) => goods >= D.FREE_SHIP && z[0] === D.FREE_ZONE ? 0 : z[2];
 const plan = n => { const dep = Math.round(n * D.DEPOSIT); return { dep, m: (n - dep) / D.MONTHS }; };
-const planLine = n => `<p class="fine">تقسيط: مقدم ${egp(plan(n).dep)}، وبعده <span class="nw"><bdi>${nf(plan(n).m)}</bdi> × ${D.MONTHS} شهر</span></p>`;
-const stockText = r => r ? 'في المعرض دلوقتي' : `بالطلب، حوالي ${D.MADE_DAYS} يوم`;
+const planLine = n => `<p class="fine">أو مقدم ${egp(plan(n).dep)} وبعده <span class="nw"><bdi>${nf(plan(n).m)}</bdi> × ${D.MONTHS} شهر</span></p>`;
+const stockText = r => r ? '' : `بالطلب، ${D.MADE_DAYS} يوم`;
 const DIR = { left: 'الشيزلونج شمال', right: 'الشيزلونج يمين' };
 
 /* ---------- cart ---------- */
@@ -90,17 +90,17 @@ const ic = {
   go: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>'
 };
 const priceTag = (now, old) => `<p class="price">${old ? `<b class="sale">${egp(now)}</b><s><span class="sr">بدل </span>${egp(old)}</s>` : `<b>${egp(now)}</b>`}</p>`;
-const title = (en, ar, id) => `<header class="ttl"><h2 ${id ? `id="${id}"` : ''} lang="en" dir="ltr">${en}</h2><p>${ar}</p></header>`;
+const title = (en, ar, id) => `<header class="ttl"><h2 ${id ? `id="${id}"` : ''} lang="en" dir="ltr">${en}</h2>${ar ? `<p>${ar}</p>` : ''}</header>`;
 
 function card(p, why) {
   const c = p.colors && p.colors[0][0];
   return `<article class="card" data-card="${p.id}">
-    <a class="card-img" href="#/p/${p.id}" aria-label="${p.name}، ${p.kind}"><img src="${pic(p, c, 1)}" width="520" height="418" alt="" loading="lazy"></a>
+    <a class="card-img" href="#/p/${p.id}" aria-label="${p.name}"><img src="${pic(p, c, 1)}" width="520" height="418" alt="" loading="lazy"></a>
     <h3><a href="#/p/${p.id}">${p.name}</a></h3>
-    <p class="sub">${p.kind}، <span class="nw">عرض ${p.w} سم</span></p>
+    <p class="sub">عرض ${p.w} سم</p>
     ${priceTag(p.price, p.old)}
     ${why && p.why ? `<p class="why">${p.why}</p>` : ''}<p class="stock ${isReady(p, c) ? 'yes' : ''}">${stockText(isReady(p, c))}</p>
-    ${p.colors ? `<div class="mini-sw">${p.colors.map(([k], i) => `<button data-act="cardcolor" data-id="${p.id}" data-c="${k}" aria-pressed="${!i}" aria-label="${p.name} ${colorName(p, k)}" style="background-image:url(assets/img/sw-${k}.webp)"></button>`).join('')}</div>` : ''}
+    ${p.colors ? `<div class="mini-sw">${p.colors.map(([k], i) => `<button data-act="cardcolor" data-id="${p.id}" data-c="${k}" aria-pressed="${!i}" aria-label="${p.name} ${colorName(p, k)}"><i style="background-image:url(assets/img/sw-${k}.webp)"></i></button>`).join('')}</div>` : ''}
   </article>`;
 }
 
@@ -116,9 +116,9 @@ function setInfo(s, solo) {
   return `<h3>${solo ? s.name : `<a href="#/set/${s.id}">${s.name}</a>`}</h3>
       <ul>${lines.map(l => { const p = byId(l.id), main = p === p0; return `<li ${main ? 'class="has"' : ''}><a href="#/p/${p.id}${main ? '?' + new URLSearchParams(Object.entries({ c: k.c, s: k.s, d: k.dir }).filter(x => x[1])) : ''}"><img src="${pic(p, l.c, 1)}" width="64" height="52" alt="" ${l.dir === 'right' ? 'style="transform:scaleX(-1)"' : ''}><span>${l.q > 1 ? `<b class="q"><bdi>${l.q}×</bdi></b> ` : ''}${p.name}</span></a><span class="lp">${egp(linePrice(l) * l.q)}</span></li>${main ? `<li class="pick"><label>القماش<select data-pick="c" data-set="${s.id}">${opts(p.colors.map(([c]) => [c, colorName(p, c)]), k.c)}</select></label>${p.sizes ? `<label>المقاس<select data-pick="s" data-set="${s.id}">${opts(p.sizes, k.s)}</select></label>` : ''}${p.dir ? `<label>الاتجاه<select data-pick="dir" data-set="${s.id}">${opts(Object.entries(DIR), k.dir)}</select></label>` : ''}</li>` : ''}`; }).join('')}</ul>
       ${s.note ? `<p class="note">${s.note}</p>` : ''}
-      <div class="set-sum"><p>كل قطعة لوحدها <s>${egp(full)}</s></p><p class="big"><span>الأوضة كاملة</span><b class="sale">${egp(now)}</b></p><p class="save">هتوفّر ${egp(save1)}</p></div>
-      <p class="set-dl"><b>التوصيل المتوقع: ${fmt(day((ready ? D.READY_DAYS : D.MADE_DAYS) + z[3]))}</b><span>${z[1]}. التوصيل والتركيب ${ship ? egp(ship) : 'مجاني'}.</span></p>
-      <button class="btn" data-act="addset" data-id="${s.id}">ضيف الأوضة للسلة</button>
+      <div class="set-sum"><p class="big"><span>الأوضة كاملة</span><b>${egp(now)}</b></p><p class="save"><span>بدل <s>${egp(full)}</s></span><span>وفّرت ${egp(save1)}</span></p></div>
+      <p class="set-dl"><b>توصلك ${fmt(day((ready ? D.READY_DAYS : D.MADE_DAYS) + z[3]))}</b><span>توصيل وتركيب ${z[1]}: ${ship ? egp(ship) : 'مجاني'}</span></p>
+      <button class="btn" data-act="addset" data-id="${s.id}">ضيف للسلة</button>
       ${planLine(now)}`;
 }
 
@@ -141,9 +141,9 @@ function fitBlock(only) {
       <div class="fit-item" tabindex="0" role="slider" aria-label="مكان القطعة على الحيطة" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><img alt="" draggable="false"></div>
       <span class="gap gl"><b></b></span><span class="gap gr"><b></b></span><span class="gap gw"><b></b></span></div></div>
     <div class="fit-side">
-      ${only ? '' : `<label class="fld"><span>القطعة</span><select data-fitpick>${FIT.map(id => `<option value="${id}" ${id === fit.id ? 'selected' : ''}>${byId(id).name}، ${byId(id).kind}</option>`).join('')}</select></label>`}
-      <div class="fld"><label for="wallR">عرض الحيطة عندك</label><div class="wall-in"><input id="wallR" type="range" min="150" max="500" step="5" value="${fit.wall}" data-wall><span><input type="number" inputmode="numeric" min="150" max="500" value="${fit.wall}" data-walln aria-label="عرض الحيطة بالسنتيمتر"> سم</span></div></div>
-      <div class="fld"><label for="doorN">أضيق باب في السكة</label><div class="wall-in door"><span><input id="doorN" type="number" inputmode="numeric" min="60" max="150" value="${fit.door}" data-door> سم</span><p class="fine">باب الشقة أو الأوضة أو الأسانسير</p></div></div>
+      ${only ? '' : `<label class="fld"><span>القطعة</span><select data-fitpick aria-label="القطعة">${FIT.map(id => `<option value="${id}" ${id === fit.id ? 'selected' : ''}>${byId(id).name}</option>`).join('')}</select></label>`}
+      <div class="fld"><label for="wallR">عرض الحيطة</label><div class="wall-in"><input id="wallR" type="range" min="150" max="500" step="5" value="${fit.wall}" data-wall><span><input type="number" inputmode="numeric" min="150" max="500" value="${fit.wall}" data-walln aria-label="عرض الحيطة بالسنتيمتر"> سم</span></div></div>
+      <div class="fld"><label for="doorN">أضيق باب هتعدّي منه</label><div class="wall-in door"><span><input id="doorN" type="number" inputmode="numeric" min="60" max="150" value="${fit.door}" data-door> سم</span></div></div>
       <div class="verdict" role="status"></div>
     </div></div>`;
 }
@@ -173,8 +173,8 @@ function drawFit(root) {
   if (over) {
     const so = byId('sofa'), alt = p.id === 'sect' && so.w <= fit.wall && so.pass <= fit.door, sz = p.sizes && okDoor && p.sizes.filter(z => z[2] <= fit.wall).pop();
     v = `<h3 class="no">${w3('مش هيدخل', 'مش هتدخل')}</h3><p>${w3('محتاج', 'محتاجة')} حيطة أعرض بـ${-free} سم.${alt ? ` جرّب <a href="#/p/sofa">${so.name}</a>، عرضها ${so.w} سم.` : sz ? ` مقاس ${sz[1]} عرضه ${sz[2]} سم وهيدخل.` : ''}</p>${okDoor ? '' : `<p>والباب كمان ضيق. ${need}.</p>`}`;
-  } else if (!okDoor) v = `<h3 class="no">الباب ضيق</h3><p>الحيطة تكفي، بس ${need}. كلّمنا ونشوف حل.</p>`;
-  else v = (free < 20 ? `<h3 class="mid">${w3('هيدخل على القد', 'هتدخل على القد')}</h3><p>فاضل ${free} سم بس. قيس تاني من عند الوزرة قبل ما تطلب.</p>` : `<h3 class="ok">${w3('هيدخل براحته', 'هتدخل براحتها')}</h3><p>فاضل ${free} سم على الحيطة. ${w3('حرّكه', 'حرّكها')} بإيدك وشوف.</p>`) + `<p>${w3('وبيعدّي', 'وبتعدّي')} من باب ${fit.door} سم. ${p.parts}.</p>`;
+  } else if (!okDoor) v = `<h3 class="no">الباب ضيق</h3><p>${need}. كلّمنا نشوف حل.</p>`;
+  else v = (free < 20 ? `<h3 class="mid">${w3('هيدخل على القد', 'هتدخل على القد')}</h3><p>فاضل ${free} سم بس. قيس تاني قبل ما تطلب.</p>` : `<h3 class="ok">${w3('هيدخل براحته', 'هتدخل براحتها')}</h3><p>فاضل ${free} سم، ${w3('وبيعدّي', 'وبتعدّي')} من الباب.</p>`);
   if (!root.hasAttribute('data-only')) v += `<a class="lnk" href="#/p/${p.id}">شوف ${p.name}</a>`;
   const vd = $('.verdict', root); if (vd.dataset.v !== v) { vd.dataset.v = v; vd.innerHTML = v; }
   store.set('fit', { id: fit.id, wall: fit.wall, door: fit.door });
@@ -205,7 +205,10 @@ function bindFit(root) {
 }
 
 /* الصور اللي لونها ثابت بيتكتب عليها اللون */
-const CAP = { 'u-sofa': 'صورة توضيحية، بالكتان الزيتي', 'u-bed': 'صورة توضيحية، بالكتان البيج', 'u-table': 'صورة توضيحية في شقة عادية', 'd-sofa': 'بالكتان البيج', 'l-arm': 'بالصوف الخردلي' };
+const CAP = { 'u-sofa': 'كتان زيتي', 'u-bed': 'كتان بيج', 'd-sofa': 'كتان بيج', 'l-arm': 'صوف خردلي' };
+
+const HOURS = 'كل يوم من 11 الصبح لـ11 بالليل، والجمعة من 2.';
+const roomTiles = () => `<div class="off-sets">${D.SETS.map(s => `<a class="off" href="#/set/${s.id}"><img src="assets/img/${s.img}-s.webp" srcset="assets/img/${s.img}-s.webp 760w, assets/img/${s.img}.webp 1600w" sizes="(max-width:760px) 100vw, 32vw" width="760" height="510" alt="" loading="lazy"><span><b>${s.name}</b><em class="sale">${egp(s.price)}</em><s><span class="sr">بدل </span>${egp(setFull(s))}</s></span></a>`).join('')}</div>`;
 
 /* ---------- pages ---------- */
 let pdp = {};
@@ -214,33 +217,31 @@ const pages = {
     const best = D.P.filter(p => p.home), so = byId('sofa');
     return `<section class="hero">
       <picture><source media="(max-width:760px)" srcset="assets/img/hero-m.webp" width="1000" height="1241"><img src="assets/img/hero.webp" width="2000" height="1116" alt="كنبة بيج وفوتيه خردلي وترابيزة خشب مدوّرة في أوضة معيشة" fetchpriority="high"></picture>
-      <div class="hero-t"><h1>كل حاجة<br>في مطرحها</h1><p>أثاث بسعره ومقاسه قدامك. جرّبه على مقاس حيطتك الأول، وبعدها اطلب.</p>
-      <div class="row"><a class="btn" href="#/rooms">شوف الأوض</a><a class="btn ghost" href="#/fit">هتدخل عندي؟</a></div></div></section>
-    <ul class="promise"><li><b>توصيل وتركيب</b><span>مجاني فوق ${nf(D.FREE_SHIP)} في القاهرة والجيزة</span></li><li><b>ضمان 3 سنين</b><span>على الشاسيه والخشب</span></li><li><b>تقسيط ${D.MONTHS} شهر</b><span>بمقدم ${D.DEPOSIT * 100}%، بعد الموافقة</span></li><li><b>عينة القماش ببلاش</b><span>بنبعتها لحد عندك</span></li></ul>
-    <section class="wrap">${title('Full rooms', `الأوضة كاملة بسعر واحد، أوفر من كل قطعة لوحدها.${offerEnds}`)}<div class="tabs" role="group" aria-label="اختار الأوضة">${D.SETS.map((s, i) => `<button data-act="room" data-id="${s.id}" aria-pressed="${!i}">${D.CATS.find(c => c[0] === s.id)[1]}</button>`).join('')}</div><div id="room">${setBlock(D.SETS[0], 0)}</div></section>
-    <section class="wrap">${title('Pieces', 'دوس على اللون وشوف القطعة بيه.')}<div class="grid">${best.map(p => card(p)).join('')}</div><p class="more"><a class="btn ghost" href="#/shop">كل القطع</a></p></section>
-    <section class="cloth" data-cloth><div class="cloth-img"><img src="${pic(so, 'oat')}" width="1120" height="900" alt="كنبة عصاري، كتان بيج" loading="lazy"></div>
-      <div class="cloth-t">${title('Your fabric', 'نفس الكنبة، بأربع أقمشة.')}<div class="sws">${so.colors.map(([k], i) => `<button data-act="cloth" data-c="${k}" aria-pressed="${!i}"><i style="background-image:url(assets/img/sw-${k}.webp)"></i>${colorName(so, k)}</button>`).join('')}</div><p>اللون على الشاشة بيفرق عن الحقيقة. اطلب العينات، المسها، وبعدها قرر.</p><button class="btn ghost" data-act="sample">ابعتولي عينات</button></div></section>
-    <section class="wrap">${title('Will it fit?', 'اكتب عرض الحيطة، وشوف القطعة عليها بمقاسها الحقيقي.')}${fitBlock()}</section>
-    <section class="wrap">${title('Last piece', 'قطع كانت معروضة في الصالة، بسعر أقل. واحدة بس من كل حاجة.')}${lastGrid()}</section>
-    <section class="visit wrap"><div class="visit-img"><img src="assets/img/showroom.webp" width="1264" height="848" alt="صالة المعرض من جوه" loading="lazy"></div><div>${title('Come sit on it', 'تعالى اقعد عليها قبل ما تشتريها.')}<p class="open" data-open></p><p>كل يوم من 11 الصبح لـ11 بالليل، والجمعة من 2 الضهر.</p><p>${D.ADDRESS}</p><div class="row"><a class="btn" href="#/visit">احجز ميعاد</a><button class="btn ghost" data-act="contact" data-k="الخريطة">الطريق</button></div></div></section>`;
+      <div class="hero-t"><h1>أثاث لبيتك</h1><p>كل قطعة بسعرها ومقاسها.</p>
+      <div class="row"><a class="btn" href="#/shop">شوف الأثاث</a></div></div></section>
+    <ul class="promise"><li>توصيل وتركيب</li><li>ضمان 3 سنين</li><li>تقسيط ${D.MONTHS} شهر</li><li>عينات قماش ببلاش</li></ul>
+    <section class="wrap">${title('Rooms', offerEnds)}${roomTiles()}</section>
+    <section class="wrap">${title('Furniture')}<div class="grid">${best.map(p => card(p)).join('')}</div><p class="more"><a class="btn ghost" href="#/shop">كل القطع</a></p></section>
+    <section class="wrap"><div class="cloth" data-cloth><div class="cloth-img"><img src="${pic(so, 'oat')}" width="1120" height="900" alt="${so.name}، كتان بيج" loading="lazy"></div>
+      <div class="cloth-t">${title('Fabrics')}<div class="sws">${so.colors.map(([k], i) => `<button data-act="cloth" data-c="${k}" aria-pressed="${!i}"><i style="background-image:url(assets/img/sw-${k}.webp)"></i>${colorName(so, k)}</button>`).join('')}</div><button class="btn ghost" data-act="sample">اطلب عينة ببلاش</button></div></div></section>
+    <section class="wrap">${title('Will it fit?', 'اكتب عرض الحيطة وشوف القطعة عليها.')}${fitBlock()}</section>
+    <section class="visit wrap"><div class="visit-img"><img src="assets/img/showroom.webp" width="1264" height="848" alt="صالة المعرض من جوه" loading="lazy"></div><div>${title('Visit us')}<p class="open" data-open></p><p>${HOURS}</p><p>${D.ADDRESS}</p><div class="row"><a class="btn" href="#/visit">احجز ميعاد</a><button class="btn ghost" data-act="contact" data-k="الخريطة">الطريق</button></div></div></section>`;
   },
-  rooms() { return `<section class="wrap pg">${title('Full rooms', `الأوضة كاملة بسعر واحد.${offerEnds}`)}${D.SETS.map((s, i) => setBlock(s, i)).join('')}</section>`; },
-  set(id) { const s = setOf(id); if (!s) return pages.missing(); return `<section class="wrap pg"><p class="crumb"><a href="#/rooms">الأوض الكاملة</a></p>${setBlock(s, 0, 1)}<h2 class="h-ar">قطع الأوضة</h2><div class="grid">${s.items.map(([i]) => card(byId(i))).join('')}</div></section>`; },
+  rooms() { return `<section class="wrap pg">${title('Rooms', offerEnds)}${roomTiles()}</section>`; },
+  set(id) { const s = setOf(id); if (!s) return pages.missing(); return `<section class="wrap pg"><p class="crumb"><a href="#/rooms">الأوض</a></p>${setBlock(s, 0, 1)}</section>`; },
   shop() {
-    return `<section class="wrap pg">${title('Pieces', 'كل القطع بأسعارها ومقاساتها.')}
+    return `<section class="wrap pg">${title('Furniture')}
       <div class="filters"><div class="chips" role="group" aria-label="القسم">${D.CATS.map(([k, n]) => `<button data-act="cat" data-c="${k}" aria-pressed="${shop.c === k}">${n}</button>`).join('')}</div>
       <label class="chk"><input type="checkbox" data-f="ready" ${shop.ready ? 'checked' : ''}>في المعرض دلوقتي</label>
       <label class="sel"><span>عرض القطعة</span><select data-f="w">${[[0, 'أي عرض'], [120, 'لحد 120 سم'], [180, 'لحد 180 سم'], [220, 'لحد 220 سم']].map(([v, t]) => `<option value="${v}" ${+shop.w === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <label class="sel"><span>الترتيب</span><select data-f="s">${[['', 'المقترح'], ['lo', 'الأرخص الأول'], ['hi', 'الأغلى الأول']].map(([v, t]) => `<option value="${v}" ${shop.s === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
       <p class="count" role="status"></p><div class="grid" id="shopGrid"></div></section>`;
   },
-  fit() { return `<section class="wrap pg">${title('Will it fit?', 'اكتب عرض الحيطة، وشوف القطعة عليها بمقاسها الحقيقي.')}${fitBlock()}</section>`; },
+  fit() { return `<section class="wrap pg">${title('Will it fit?', 'اكتب عرض الحيطة وشوف القطعة عليها.')}${fitBlock()}</section>`; },
   offers() {
-    return `<section class="wrap pg">${title('Offers', `أوض كاملة، وقطع نازل سعرها، وآخر قطع من الصالة.${offerEnds}`)}
-      <div class="off-sets">${D.SETS.map(s => `<a class="off" href="#/set/${s.id}"><img src="assets/img/${s.img}-s.webp" width="760" height="510" alt="" loading="lazy"><span><b>${s.name}</b><em class="sale">${egp(s.price)}</em><s><span class="sr">بدل </span>${egp(setFull(s))}</s><small>هتوفّر ${egp(setFull(s) - s.price)} عن كل قطعة لوحدها</small></span></a>`).join('')}</div>
-      <h2 class="h-ar">قطع نازل سعرها</h2><div class="grid">${D.P.filter(p => p.old).map(p => card(p, 1)).join('')}</div>
-      <h2 class="h-ar">آخر قطعة من الصالة</h2>${lastGrid()}</section>`;
+    return `<section class="wrap pg">${title('Offers', offerEnds)}${roomTiles()}
+      <h2 class="h-ar">سعرها نزل</h2><div class="grid">${D.P.filter(p => p.old).map(p => card(p, 1)).join('')}</div>
+      <h2 class="h-ar">آخر قطعة</h2>${lastGrid()}</section>`;
   },
   p(id) {
     const p = byId(id); if (!p) return pages.missing(); 
@@ -252,57 +253,57 @@ const pages = {
         <figure class="dim"><img data-main src="${pic(p, pdp.c)}" width="1120" height="900" alt="مقاسات ${p.name}">${dims(p)}</figure>
         ${p.shots.map(x => `<figure class="${/^room/.test(x) ? 'land' : ''}"><img src="assets/img/${x}.webp" alt="${p.name} ${/^u-/.test(x) ? 'في شقة' : 'من قريب'}" loading="lazy">${CAP[x] ? `<figcaption>${CAP[x]}</figcaption>` : ''}</figure>`).join('')}
       </div><div class="gal-n" role="group" aria-label="اختار الصورة">${['القطعة', 'المقاسات', ...p.shots.map(x => /^u-/.test(x) ? 'في شقة' : /^d-/.test(x) ? 'من قريب' : 'في الأوضة')].map((t, i) => `<button data-act="shot" data-i="${i}" aria-current="${!i}">${t}</button>`).join('')}</div></div>
-      <div class="buy"><h1>${p.name}</h1><p class="sub">${p.kind}</p><div data-price></div><p class="say">${p.say}</p>
-        ${p.colors ? `<fieldset class="opt"><legend>القماش: <b data-cn></b></legend><div class="sws tight">${p.colors.map(([k]) => `<label title="${colorName(p, k)}"><input type="radio" name="c" value="${k}" ${k === pdp.c ? 'checked' : ''}><i style="background-image:url(assets/img/sw-${k}.webp)"></i><span class="sr">${colorName(p, k)}</span></label>`).join('')}</div><button class="lnk" data-act="sample">اطلب عينة ببلاش</button></fieldset>` : ''}
+      <div class="buy"><h1>${p.name}</h1><div data-price></div><p class="say">${p.say}</p>
+        ${p.colors ? `<fieldset class="opt"><legend>القماش: <b data-cn></b></legend><div class="sws tight">${p.colors.map(([k]) => `<label title="${colorName(p, k)}"><input type="radio" name="c" value="${k}" ${k === pdp.c ? 'checked' : ''}><i style="background-image:url(assets/img/sw-${k}.webp)"></i><span class="sr">${colorName(p, k)}</span></label>`).join('')}</div><button class="lnk" data-act="sample">اطلب عينة</button></fieldset>` : ''}
         ${p.sizes ? `<fieldset class="opt seg"><legend>المقاس</legend>${p.sizes.map(z => `<label><input type="radio" name="s" value="${z[0]}" ${z[0] === p.size ? 'checked' : ''}><span>${z[1]}</span></label>`).join('')}</fieldset>` : ''}
-        ${p.dir ? `<fieldset class="opt seg"><legend>الاتجاه وإنت باصص عليها</legend>${Object.entries(DIR).map(([k, t]) => `<label><input type="radio" name="d" value="${k}" ${k === 'left' ? 'checked' : ''}><span>${t}</span></label>`).join('')}</fieldset>` : ''}
+        ${p.dir ? `<fieldset class="opt seg"><legend>الاتجاه</legend>${Object.entries(DIR).map(([k, t]) => `<label><input type="radio" name="d" value="${k}" ${k === 'left' ? 'checked' : ''}><span>${t}</span></label>`).join('')}</fieldset>` : ''}
         <div class="deliv"><label>التوصيل لـ<select data-zone>${D.ZONES.map(z => `<option value="${z[0]}" ${z[0] === zone ? 'selected' : ''}>${z[1]}</option>`).join('')}</select></label><p data-dl></p></div>
         <div class="buy-row"><button class="btn" data-act="addp">ضيف للسلة</button></div>
-        <div class="after"><p data-ret></p><button class="lnk" data-act="contact" data-k="واتساب">${p.m ? 'اسأل عنه' : 'اسأل عنها'} على واتساب</button></div>
-        ${s ? `<a class="up" href="#/set/${s.id}"><img src="assets/img/${s.img}-s.webp" width="120" height="80" alt="" loading="lazy"><span>خدها مع ${s.name}<b>ووفّر ${egp(setFull(s) - s.price)}</b></span></a>` : ''}
+        <div class="after"><p data-ret></p><button class="lnk" data-act="contact" data-k="واتساب">اسأل على واتساب</button></div>
+        ${s ? `<a class="up" href="#/set/${s.id}"><img src="assets/img/${s.img}-s.webp" width="120" height="80" alt="" loading="lazy"><span>${s.name} كاملة<b>وفّر ${egp(setFull(s) - s.price)}</b></span></a>` : ''}
         <details open><summary>المقاسات والخامات</summary><dl><div><dt>العرض</dt><dd data-w>${widthOf(p, pdp.s)} سم</dd></div><div><dt>العمق</dt><dd>${p.d} سم</dd></div><div><dt>الارتفاع</dt><dd>${p.h} سم</dd></div><div><dt>أضيق باب ${p.m ? 'يعدّي' : 'تعدّي'} منه</dt><dd>${p.pass} سم</dd></div><div><dt>النقل والتركيب</dt><dd>${p.parts}</dd></div></dl><p>${p.mat}</p></details>
         <details><summary>التنضيف</summary><p>${p.care}</p></details>
-        <details><summary>الضمان والاسترجاع</summary>${D.POLICY.slice(0, 2).map(x => `<p>${x}</p>`).join('')}<p>${/سوست/.test(p.mat) ? D.POLICY[5] : p.colors || /قماش|كتان/.test(p.mat) ? 'الضمان 3 سنين على الخشب، وسنة على القماش.' : 'الضمان 3 سنين على الخشب.'}</p><p><a class="lnk" href="#/returns">كل شروط الاسترجاع</a></p></details>
+        <details><summary>الضمان والاسترجاع</summary><p>${/سوست/.test(p.mat) ? D.POLICY[5] : p.colors || /قماش|كتان/.test(p.mat) ? 'الضمان 3 سنين على الخشب، وسنة على القماش.' : 'الضمان 3 سنين على الخشب.'}</p><p><a class="lnk" href="#/returns">كل شروط الاسترجاع</a></p></details>
       </div></section>
-      ${FIT.includes(id) ? `<section class="wrap">${title('Will it fit?', `${p.name} على حيطتك بمقاسها الحقيقي.`)}${fitBlock(1)}</section>` : ''}
+      ${FIT.includes(id) ? `<section class="wrap">${title('Will it fit?')}${fitBlock(1)}</section>` : ''}
       <section class="wrap"><h2 class="h-ar">من نفس القسم</h2><div class="grid">${D.P.filter(x => x.id !== id && x.cat === p.cat).slice(0, 4).map(x => card(x)).join('')}</div></section>
       <div class="stick" aria-hidden="true"><div><b>${p.name}</b><span data-sp></span></div><button class="btn" data-act="addp" tabindex="-1">ضيف للسلة</button></div>`;
   },
   visit() {
     const slots = ['12 الضهر', '2 الضهر', '4 العصر', '6 المغرب', '8 بالليل'];
-    return `<section class="wrap pg form-pg"><div>${title('Come sit on it', 'اختار اليوم والساعة اللي يناسبوك.')}
+    return `<section class="wrap pg form-pg"><div>${title('Visit us')}
       <form data-form="visit" novalidate><fieldset class="opt seg days"><legend>اليوم</legend>${[0, 1, 2, 3, 4, 5].map(i => { const d = day(i + 1); return `<label><input type="radio" name="day" ${d.getDay() === 5 ? 'data-fri' : ''} value="${esc(fmt(d))}" ${!i ? 'checked' : ''}><span>${d.toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'short' })}<b>${d.getDate()}</b></span></label>`; }).join('')}</fieldset>
       <fieldset class="opt seg"><legend>الساعة</legend>${slots.map((t, i) => `<label><input type="radio" name="time" value="${t}" ${i === 3 ? 'checked' : ''}><span>${t}</span></label>`).join('')}</fieldset>
-      ${field('what', 'عايز تشوف إيه؟ (لو حابب)', 'placeholder="مثلًا: كنبة عصاري"')}
+      ${field('what', 'عايز تشوف إيه؟ (اختياري)', 'placeholder="مثلًا: كنبة"')}
       ${field('name', 'الاسم', 'autocomplete="name"')}${field('phone', 'الموبايل', 'type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="01xxxxxxxxx"')}
       <button class="btn">احجز</button></form></div>
-      <aside><img src="assets/img/showroom.webp" width="1264" height="848" alt="صالة المعرض من جوه"><p class="open" data-open></p><p>كل يوم من 11 الصبح لـ11 بالليل، والجمعة من 2 الضهر.</p><p>${D.ADDRESS}</p></aside></section>`;
+      <aside><img src="assets/img/showroom.webp" width="1264" height="848" alt="صالة المعرض من جوه"><p class="open" data-open></p><p>${HOURS}</p><p>${D.ADDRESS}</p></aside></section>`;
   },
   checkout() {
-    if (!cart.length) return `<section class="wrap pg empty"><h1>السلة فاضية</h1><p>ابدأ من أوضة كاملة، أو من قطعة واحدة.</p><div class="row"><a class="btn" href="#/rooms">الأوض الكاملة</a><a class="btn ghost" href="#/shop">كل القطع</a></div></section>`;
+    if (!cart.length) return `<section class="wrap pg empty"><h1>السلة فاضية</h1><div class="row"><a class="btn" href="#/rooms">الأوض</a><a class="btn ghost" href="#/shop">كل القطع</a></div></section>`;
     return `<section class="wrap pg form-pg"><div><h1 class="h-ar">تأكيد الطلب</h1><form data-form="order" novalidate>
       ${field('name', 'الاسم', 'autocomplete="name"')}${field('phone', 'الموبايل', 'type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="01xxxxxxxxx"')}
       <div class="fld"><label for="f-zone">منطقة التوصيل</label><select id="f-zone" data-zone>${D.ZONES.map(z => `<option value="${z[0]}" ${z[0] === zone ? 'selected' : ''}>${z[1]}</option>`).join('')}</select></div>
-      ${field('addr', 'العنوان بالتفصيل', 'autocomplete="street-address" placeholder="المحافظة، الحي، الشارع، رقم العمارة"')}
+      ${field('addr', 'العنوان بالتفصيل', 'autocomplete="street-address" placeholder="الحي، الشارع، رقم العمارة"')}
       <div class="two">${field('floor', 'الدور', 'inputmode="numeric"')}<div class="fld"><label for="f-lift">فيه أسانسير؟</label><select id="f-lift" name="lift"><option>فيه أسانسير</option><option>مفيش أسانسير</option></select></div></div>
-      <p class="fine lift" hidden>من غير أسانسير، هنقولك تكلفة الطلوع في المكالمة قبل ما تأكد.</p>
+      <p class="fine lift" hidden>هنقولك تكلفة الطلوع في المكالمة.</p>
       <fieldset class="opt pay"><legend>هتدفع إزاي</legend>
         <label><input type="radio" name="pay" value="عربون والباقي عند الاستلام" checked><span><b>عربون والباقي عند الاستلام</b><i data-pay="dep"></i></span></label>
         <label><input type="radio" name="pay" value="تقسيط ${D.MONTHS} شهر"><span><b>تقسيط ${D.MONTHS} شهر، بعد الموافقة</b><i data-pay="ins"></i></span></label></fieldset>
-      <div class="due" data-due></div><button class="btn">ابعت الطلب</button><p class="fine">مش هتدفع حاجة دلوقتي. المعرض هيكلمك الأول يأكد المقاسات والميعاد. <a class="lnk" href="#/returns">الاسترجاع والعربون</a></p></form></div>
+      <div class="due" data-due></div><button class="btn">ابعت الطلب</button><p class="fine">مش هتدفع حاجة دلوقتي. هنكلمك نأكد الأول. <a class="lnk" href="#/returns">الاسترجاع والعربون</a></p></form></div>
       <aside class="sum" data-sum></aside></section>`;
   },
   done() {
     const o = store.get('last', null); if (!o) return pages.missing();
-    return `<section class="wrap pg done"><h1>${o.kind === 'visit' ? 'ميعادك اتحجز' : 'طلبك وصل'}</h1><p>${o.kind === 'visit' ? `مستنيينك ${esc(o.when)}.` : `رقم الطلب <bdi>${esc(o.no)}</bdi>. هنكلمك على <bdi>${esc(o.phone)}</bdi> في أقرب وقت من مواعيد المعرض.`}</p>
+    return `<section class="wrap pg done"><h1>${o.kind === 'visit' ? 'ميعادك اتحجز' : 'طلبك وصل'}</h1><p>${o.kind === 'visit' ? `مستنيينك ${esc(o.when)}.` : `رقم الطلب <bdi>${esc(o.no)}</bdi>. هنكلمك على <bdi>${esc(o.phone)}</bdi> قريب.`}</p>
       <div class="wa"><p class="wa-h">الرسالة اللي بتوصل للمعرض على واتساب</p><pre dir="rtl">${esc(o.msg)}</pre></div>
       <p class="fine">دي نسخة تجريبية، فالرسالة ما اتبعتتش لحد.</p><a class="btn ghost" href="#/">ارجع للرئيسية</a></section>`;
   },
-  returns() { return `<section class="wrap pg pol">${title('Returns', 'الاسترجاع والضمان والعربون.')}<ul>${D.POLICY.map(x => `<li>${x}</li>`).join('')}</ul></section>`; },
+  returns() { return `<section class="wrap pg pol">${title('Returns', 'الاسترجاع والضمان.')}<ul>${D.POLICY.map(x => `<li>${x}</li>`).join('')}</ul></section>`; },
   missing() { return `<section class="wrap pg empty"><h1>الصفحة دي مش موجودة</h1><p>يمكن اللينك قديم.</p><a class="btn" href="#/shop">كل القطع</a></section>`; }
 };
 const field = (n, l, a = '') => `<div class="fld"><label for="f-${n}">${l}</label><input id="f-${n}" name="${n}" ${a}><p class="err" id="e-${n}" hidden></p></div>`;
-const lastGrid = () => `<div class="last">${D.LAST.map(x => { const p = byId(x.of), sold = store.get('sold', []).includes(x.id), g = sold || cart.some(l => l.last === x.id); return `<article><a href="#/p/${p.id}" tabindex="-1" aria-hidden="true"><img src="${pic(p, x.color, 1)}" width="520" height="418" alt="" loading="lazy"></a><div><h3>${p.name}${x.color ? `، ${colorName(p, x.color)}` : ''}</h3><p>${x.why}</p><p class="fine">عرض ${p.w} سم، ${p.m ? 'بيعدّي' : 'بتعدّي'} من باب ${p.pass} سم</p>${priceTag(x.price, p.price)}<button class="btn sm" data-act="addlast" data-id="${x.id}" ${g ? 'aria-disabled="true"' : ''}>${sold ? 'اتباعت' : g ? 'في سلتك' : 'ضيف للسلة'}</button></div></article>`; }).join('')}</div>`;
+const lastGrid = () => `<div class="last">${D.LAST.map(x => { const p = byId(x.of), sold = store.get('sold', []).includes(x.id), g = sold || cart.some(l => l.last === x.id); return `<article><a href="#/p/${p.id}" tabindex="-1" aria-hidden="true"><img src="${pic(p, x.color, 1)}" width="520" height="418" alt="" loading="lazy"></a><div><h3>${p.name}${x.color ? `، ${colorName(p, x.color)}` : ''}</h3><p>${x.why}</p><p class="fine">عرض ${p.w} سم</p>${priceTag(x.price, p.price)}<button class="btn sm" data-act="addlast" data-id="${x.id}" ${g ? 'aria-disabled="true"' : ''}>${sold ? 'اتباعت' : g ? 'في سلتك' : 'ضيف للسلة'}</button></div></article>`; }).join('')}</div>`;
 function dims(p) {
   const b = BB[p.id], x = b[0], y = b[1], w = b[2], h = b[3];
   return `<div class="dw" style="left:${x}%;width:${w}%;top:${Math.min(94, y + h + 3)}%"><b data-dw></b></div><div class="dh" style="top:${y}%;height:${h}%;left:${Math.max(3, x - 4)}%"><b>${p.h} سم</b></div><p class="dd">العمق ${p.d} سم</p>`;
@@ -327,8 +328,8 @@ function drawPdp() {
   const cn = $('[data-cn]'); if (cn) cn.textContent = colorName(p, pdp.c);
   $$('[data-main]').forEach(i => { const s = pic(p, pdp.c); if (!i.src.endsWith(s)) i.src = s; i.style.transform = pdp.dir === 'right' ? 'scaleX(-1)' : ''; });
   $('[data-dw]').textContent = widthOf(p, pdp.s) + ' سم'; $('[data-w]').textContent = widthOf(p, pdp.s) + ' سم';
-  $('[data-dl]').innerHTML = `<b>التوصيل المتوقع: ${fmt(day((r ? D.READY_DAYS : D.MADE_DAYS) + z[3]))}</b><span>${r ? 'في المعرض دلوقتي.' : `بالطلب، والتصنيع والتوصيل حوالي ${D.MADE_DAYS + z[3]} يوم.`} التوصيل والتركيب ${ship ? egp(ship) : 'مجاني'}.</span>`;
-  $('[data-ret]').textContent = r ? (p.m ? 'ما عجبكش؟ رجّعه خلال 14 يوم وادفع النقل بس.' : 'ما عجبتكش؟ رجّعها خلال 14 يوم وادفع النقل بس.') : (p.m ? 'بيتصنّع بعد طلبك، وبيرجع بس لو فيه عيب.' : 'بتتصنّع بعد طلبك، وبترجع بس لو فيها عيب.');
+  $('[data-dl]').innerHTML = `<b>${p.m ? 'يوصلك' : 'توصلك'} ${fmt(day((r ? D.READY_DAYS : D.MADE_DAYS) + z[3]))}</b><span>${r ? '' : `بالطلب، حوالي ${D.MADE_DAYS + z[3]} يوم. `}توصيل وتركيب: ${ship ? egp(ship) : 'مجاني'}</span>`;
+  $('[data-ret]').textContent = r ? (p.m ? 'بيرجع خلال 14 يوم، والنقل عليك.' : 'بترجع خلال 14 يوم، والنقل عليك.') : (p.m ? 'بيتصنّع ليك، وبيرجع بس لو فيه عيب.' : 'بتتصنّع ليك، وبترجع بس لو فيها عيب.');
   const up = $('.up'), us = up && setOf(up.getAttribute('href').split(/[/?]/)[2]); if (us && mainOf(us) === p) up.href = `#/set/${us.id}?` + optQs();
   $('[data-sp]').innerHTML = egp(pr);
   const f = $('[data-fit]'); if (f) drawFit(f);
@@ -337,15 +338,15 @@ function drawPdp() {
 /* ---------- cart drawer ---------- */
 const dlg = $('#cart');
 function cartHtml() {
-  if (!cart.length) return `<div class="empty"><h3>السلة فاضية</h3><p>ابدأ من أوضة كاملة، أو من قطعة واحدة.</p><a class="btn" href="#/rooms">الأوض الكاملة</a></div>`;
+  if (!cart.length) return `<div class="empty"><h3>السلة فاضية</h3><a class="btn" href="#/shop">شوف الأثاث</a></div>`;
   const t = totals();
   return `<ul class="lines">${cart.map(l => { const x = l.last && D.LAST.find(y => y.id === l.last), p = byId(x ? x.of : l.id), c = x ? x.color : l.c, k = esc(lineKey(l));
-    return `<li><img src="${pic(p, c, 1)}" width="88" height="71" alt="" ${l.dir === 'right' ? 'style="transform:scaleX(-1)"' : ''}><div><b>${p.name}</b><p>${[c && colorName(p, c), l.s && sizeOf(p, l.s)[1], l.dir && DIR[l.dir], x && 'آخر قطعة'].filter(Boolean).join('، ') || p.kind}</p>
+    return `<li><img src="${pic(p, c, 1)}" width="88" height="71" alt="" ${l.dir === 'right' ? 'style="transform:scaleX(-1)"' : ''}><div><b>${p.name}</b><p>${[c && colorName(p, c), l.s && sizeOf(p, l.s)[1], l.dir && DIR[l.dir], x && 'آخر قطعة'].filter(Boolean).join('، ')}</p>
       <div class="qty">${x ? '' : `<button data-act="dec" data-k="${k}" aria-label="قلّل ${p.name}">−</button><span>${l.q}</span><button data-act="inc" data-k="${k}" aria-label="زوّد ${p.name}">+</button>`}<button class="lnk" data-act="rm" data-k="${k}" aria-label="شيل ${p.name}">شيل</button></div></div><span class="lp">${egp(linePrice(l) * l.q)}</span></li>`; }).join('')}</ul>
-    ${t.near.filter(n => n[1].length <= 2).slice(0, 1).map(([s, m, sv]) => `<div class="near"><p>ناقصك ${m.map(([id, q]) => (q > 1 ? `<bdi>${q}×</bdi> ` : '') + byId(id).name).join(' و')} وتاخد سعر ${s.name}. هتوفّر ${egp(sv)}.</p><button class="btn sm ghost" data-act="complete" data-id="${s.id}">كمّل الأوضة</button></div>`).join('')}
+    ${t.near.filter(n => n[1].length <= 2).slice(0, 1).map(([s, m, sv]) => `<div class="near"><p>ناقصك ${m.map(([id, q]) => (q > 1 ? `<bdi>${q}×</bdi> ` : '') + byId(id).name).join(' و')} وتوفّر ${egp(sv)}.</p><button class="btn sm ghost" data-act="complete" data-id="${s.id}">كمّل الأوضة</button></div>`).join('')}
     ${sums(t)}<a class="btn" href="#/checkout">كمّل الطلب</a>`;
 }
-const sums = t => `<dl class="sums"><div><dt>القطع</dt><dd>${egp(t.sub)}</dd></div>${t.hits.map(([s, v]) => `<div class="g"><dt>خصم ${s.name}</dt><dd>${egp(v)}<span aria-hidden="true">−</span></dd></div>`).join('')}<div><dt>توصيل وتركيب، ${t.z[1]}</dt><dd>${t.ship ? egp(t.ship) : 'مجاني'}</dd></div><div class="tot"><dt>الإجمالي</dt><dd>${egp(t.total)}</dd></div></dl><p class="fine">التوصيل المتوقع: ${fmt(day(t.days))}${t.allReady ? '' : '، عشان فيه حاجة بتتصنّع بالطلب'}.</p>`;
+const sums = t => `<dl class="sums"><div><dt>القطع</dt><dd>${egp(t.sub)}</dd></div>${t.hits.map(([s, v]) => `<div class="g"><dt>خصم ${s.name}</dt><dd>${egp(v)}<span aria-hidden="true">−</span></dd></div>`).join('')}<div><dt>توصيل وتركيب، ${t.z[1]}</dt><dd>${t.ship ? egp(t.ship) : 'مجاني'}</dd></div><div class="tot"><dt>الإجمالي</dt><dd>${egp(t.total)}</dd></div></dl><p class="fine">يوصلك ${fmt(day(t.days))}</p>`;
 function drawCart() { $('#cartBody').innerHTML = cartHtml(); const s = $('[data-sum]'); if (s) drawSum(); }
 dlg.addEventListener('close', () => { if (document.activeElement === document.body) $('#cartBtn').focus(); });
 function openCart() { drawCart(); if (!dlg.open) dlg.showModal(); }
@@ -355,7 +356,7 @@ function drawSum() {
   const pl = plan(t.goods);
   $('[data-pay=dep]').innerHTML = `${egp(pl.dep)} لما نأكد، و${egp(t.total - pl.dep)} عند الاستلام`;
   $('[data-pay=ins]').innerHTML = `مقدم ${egp(pl.dep)}، وبعده ${egp(pl.m)} × ${D.MONTHS} شهر${t.ship ? `. التوصيل ${egp(t.ship)} عند الاستلام` : ''}`;
-  $('[data-due]').innerHTML = `<p><span>الإجمالي</span><b>${egp(t.total)}</b></p><p class="fine">التوصيل المتوقع: ${fmt(day(t.days))}</p>`;
+  $('[data-due]').innerHTML = `<p><span>الإجمالي</span><b>${egp(t.total)}</b></p><p class="fine">يوصلك ${fmt(day(t.days))}</p>`;
 }
 
 /* ---------- toast, menu ---------- */
@@ -390,7 +391,6 @@ function submit(e) {
 const acts = {
   cardcolor(b) { const p = byId(b.dataset.id), c = b.closest('.card'); $('.card-img img', c).src = pic(p, b.dataset.c, 1); $$('.mini-sw button', c).forEach(x => x.setAttribute('aria-pressed', x === b)); const r = isReady(p, b.dataset.c), s = $('.stock', c); s.textContent = stockText(r); s.classList.toggle('yes', r); $$('a', c).forEach(a => a.href = `#/p/${p.id}?c=${b.dataset.c}`); },
   cloth(b) { const r = b.closest('[data-cloth]'), p = byId('sofa'), i = $('.cloth-img img', r); $$('.sws button', r).forEach(x => x.setAttribute('aria-pressed', x === b)); i.src = pic(p, b.dataset.c); i.alt = `${p.name}، ${colorName(p, b.dataset.c)}`; },
-  room(b) { $$('.tabs button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#room').innerHTML = setBlock(setOf(b.dataset.id), 0); },
   addset(b) {
     const s = setOf(b.dataset.id), have = id => cart.reduce((t, l) => t + (l.id === id ? l.q : 0), 0);
     /* لو فيه جزء من الأوضة في السلة، بنكمّل عليه بدل ما القطعة تتكرر */
@@ -421,9 +421,9 @@ document.addEventListener('click', e => {
 document.addEventListener('submit', submit);
 /* بيانات الطلب بتفضل مكتوبة لو العميل خرج من الصفحة ورجع */
 const draft = {
-  save(f) { try { sessionStorage.setItem('matrah.draft', JSON.stringify(Object.fromEntries(['name', 'phone', 'addr', 'floor', 'lift'].map(n => [n, f.elements[n].value])))); } catch { /* private mode */ } },
-  load() { const f = $('[data-form=order]'); if (!f) return; try { Object.entries(JSON.parse(sessionStorage.getItem('matrah.draft')) || {}).forEach(([n, v]) => { if (f.elements[n]) f.elements[n].value = v; }); } catch { /* فاضي */ } lift(); },
-  clear() { try { sessionStorage.removeItem('matrah.draft'); } catch { /* private mode */ } }
+  save(f) { try { sessionStorage.setItem('linden.draft', JSON.stringify(Object.fromEntries(['name', 'phone', 'addr', 'floor', 'lift'].map(n => [n, f.elements[n].value])))); } catch { /* private mode */ } },
+  load() { const f = $('[data-form=order]'); if (!f) return; try { Object.entries(JSON.parse(sessionStorage.getItem('linden.draft')) || {}).forEach(([n, v]) => { if (f.elements[n]) f.elements[n].value = v; }); } catch { /* فاضي */ } lift(); },
+  clear() { try { sessionStorage.removeItem('linden.draft'); } catch { /* private mode */ } }
 };
 const lift = () => { const l = $('[name=lift]'); if (l) $('.lift').hidden = l.selectedIndex !== 1; };
 document.addEventListener('input', e => { const f = e.target.closest('[data-form=order]'); if (f) draft.save(f); });
@@ -438,14 +438,14 @@ document.addEventListener('change', e => {
 });
 
 /* ---------- router ---------- */
-const names = { home: 'أثاث بسعره ومقاسه', rooms: 'الأوض الكاملة', shop: 'كل القطع', fit: 'هتدخل عندك؟', offers: 'العروض', visit: 'احجز ميعاد', checkout: 'تأكيد الطلب', done: 'تم', returns: 'الاسترجاع والضمان' };
+const names = { home: 'أثاث لبيتك', rooms: 'الأوض', shop: 'كل القطع', fit: 'جرّب المقاس', offers: 'العروض', visit: 'احجز ميعاد', checkout: 'تأكيد الطلب', done: 'تم', returns: 'الاسترجاع والضمان' };
 function drawSlots() { const d = $('[name=day]:checked'); if (!d) return; const [noon, two] = $$('[name=time]'); noon.disabled = 'fri' in d.dataset; if (noon.disabled && noon.checked) two.checked = true; }
 /* زرار الرجوع بيرجع لنفس المكان، واللينك الجديد بيبدأ من فوق */
 let first = 1, cur; history.scrollRestoration = 'manual';
-const pos = (() => { try { return JSON.parse(sessionStorage.getItem('matrah.pos')) || {}; } catch { return {}; } })();
+const pos = (() => { try { return JSON.parse(sessionStorage.getItem('linden.pos')) || {}; } catch { return {}; } })();
 const stay = h => { history.replaceState({ k: cur }, '', h); };
 addEventListener('scroll', () => { pos[cur] = scrollY; }, { passive: true });
-addEventListener('pagehide', () => { try { sessionStorage.setItem('matrah.pos', JSON.stringify(pos)); } catch { /* private mode */ } });
+addEventListener('pagehide', () => { try { sessionStorage.setItem('linden.pos', JSON.stringify(pos)); } catch { /* private mode */ } });
 function render() {
   const [path, qs] = location.hash.replace(/^#\/?/, '').split('?'), [r = '', id] = path.split('/'), q = new URLSearchParams(qs || '');
   const key = r || 'home', fn = Object.hasOwn(pages, key) ? pages[key] : pages.missing;
@@ -467,8 +467,8 @@ function openNow() {
   const o = p.weekday === 'Fri' ? 14 : 11, on = +p.hour >= o && +p.hour < 23;
   $$('[data-open]').forEach(e => { e.textContent = on ? 'فاتحين دلوقتي' : 'قافلين دلوقتي'; e.classList.toggle('on', on); });
 }
-$$('[data-brand]').forEach(e => { e.textContent = BRAND; }); if (to) document.body.classList.add('is-to');
+if (to) $$('[data-brand]').forEach(e => { e.textContent = BRAND; e.dir = 'auto'; }); if (to) document.body.classList.add('is-to');
 badge();
-addEventListener('storage', e => { if (e.key !== 'matrah.cart' && e.key !== null) return; cart = loadCart(); badge(); dlg.open ? drawCart() : drawSum(); });
+addEventListener('storage', e => { if (e.key !== 'linden.cart' && e.key !== null) return; cart = loadCart(); badge(); dlg.open ? drawCart() : drawSum(); });
 addEventListener('hashchange', render); render();
 })();
